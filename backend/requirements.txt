@@ -1,0 +1,9 @@
+flask
+flask-cors
+flask-socketio
+psycopg2-binary
+pyjwt
+python-dotenv
+werkzeug
+eventlet
+gunicorn

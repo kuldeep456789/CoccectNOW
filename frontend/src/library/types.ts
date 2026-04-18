@@ -1,0 +1,58 @@
+/* ── Type definitions for the ConnectNow VideoChat app ── */
+
+export type StyledProps = {
+  theme: string | null;
+};
+
+export type ConversationInfoType = {
+  conversationId?: string | number;
+  users: string[];
+  userInfo?: {
+    uid: string;
+    email: string;
+    displayName: string;
+    photoURL: string;
+  };
+  group?: {
+    admins: string[];
+    groupName: null | string;
+    groupImage: null | string;
+  };
+  lastMessage?: string | null;
+  participants?: any[];
+  seen?: Record<string, string>;
+  updatedAt?: any;
+  theme?: string;
+};
+
+export interface SavedUserType {
+  uid: string;
+  email: string | null;
+  displayName: string;
+  photoURL: string;
+  phoneNumber: string | null;
+}
+
+export interface MessageItemType {
+  id?: string;
+  sender: string;
+  content: string;
+  replyTo?: string;
+  file?: {
+    name: string;
+    size: number;
+  };
+  createdAt: {
+    seconds: number;
+    nanoseconds: number;
+  };
+  type: "text" | "image" | "file" | "sticker" | "removed";
+  reactions: Record<string, string>;
+}
+
+export type ReplyInfoType = {
+  id: string;
+  sender: string;
+  type: "text" | "image" | "file" | "removed";
+  content: string;
+};

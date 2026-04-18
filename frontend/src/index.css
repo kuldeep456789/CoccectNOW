@@ -1,0 +1,145 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&display=swap");
+
+
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  :root {
+    --background: #f9f9ff;
+    --foreground: #181c22;
+    --card: #ffffff;
+    --card-foreground: #181c22;
+    --popover: #ffffff;
+    --popover-foreground: #181c22;
+    --primary: #005ab4;
+    --primary-foreground: #ffffff;
+    --secondary: #325ea0;
+    --secondary-foreground: #ffffff;
+    --muted: #ecedf7;
+    --muted-foreground: #717785;
+    --accent: #005ab4;
+    --accent-glow: #005ab466;
+    --accent-foreground: #181c22;
+    --destructive: #ba1a1a;
+    --destructive-foreground: #ffffff;
+    --border: #c1c6d5;
+    --input: #c1c6d5;
+    --ring: #005ab4;
+    --radius: 0.5rem;
+    --font-sans: 'Inter', sans-serif;
+  }
+
+  .dark {
+    --background: #1C202C;
+    --foreground: #F0F4FF;
+    --card: #191D26;
+    --card-foreground: #F0F4FF;
+    --popover: #191D26;
+    --popover-foreground: #F0F4FF;
+    --primary: #8eb7ff;
+    --primary-foreground: #0B101E;
+    --secondary: #2C313C;
+    --secondary-foreground: #F0F4FF;
+    --muted: rgba(255, 255, 255, 0.06);
+    --muted-foreground: #8B9BB4;
+    --accent-foreground: #F0F4FF;
+    --destructive: #ff6b6b;
+    --destructive-foreground: #0B101E;
+    --border: rgba(255, 255, 255, 0.08);
+    --input: rgba(255, 255, 255, 0.08);
+    --ring: #8eb7ff;
+    --radius: 1rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-2xl border border-white/20 shadow-xl transition-all duration-300 dark:bg-black/40 dark:border-white/[0.08] dark:shadow-indigo-500/5;
+  }
+  .glass-panel-elevated {
+    @apply bg-white/90 backdrop-blur-3xl border border-white/30 shadow-2xl dark:bg-white/[0.05] dark:border-white/[0.12] dark:shadow-indigo-500/10;
+  }
+}
+
+/* ── Global Resets ── */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+div, span, p, h1, h2, h3, h4, h5, h6, button, input {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+
+a {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+/* ── Scrollbar ── */
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+}

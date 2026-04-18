@@ -1,0 +1,203 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Rnd } from "react-rnd";
+import { LuPhoneOff, LuMic, LuVideo, LuMove, LuBot } from "react-icons/lu";
+import toast from "react-hot-toast";
+
+import {
+  VideoGrid, VideoWrapper, Video, Label, GestureOverlay,
+  Controls, ControlButton, RobotGuide,
+} from "./Style";
+import { useVideoCall } from "../../../hooks/useVideoCall";
+import { useHandGestures } from "../../../hooks/useHandGestures";
+import { socketService } from "../../../services/socket";
+import api from "../../../services/api";
+
+interface VideoCallWindowProps {
+  room: string;
+  onClose: () => void;
+}
+
+/**
+ * Draggable/resizable video call window with AI hand gesture tracking.
+ * Uses WebRTC for peer-to-peer video and MediaPipe for gesture recognition.
+ */
+export const VideoCallWindow: React.FC<VideoCallWindowProps> = ({ room, onClose }) => {
+  const { myVideo, userVideo, startCall, leaveCall } = useVideoCall(room);
+  const { gesture, landmarks, boundingBox, processFrame } = useHandGestures();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const socket = socketService.getSocket();
+  const lastGestureRef = useRef<string | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
+
+  useEffect(() => {
+    startCall();
+    return () => leaveCall();
+  }, [room]);
+
+  // Handle remote gesture actions
+  useEffect(() => {
+    const handler = (data: { action: string; content: string }) => {
+      toast(`Remote Action: ${data.content}`, {
+        icon: "👤",
+        style: { borderRadius: "10px", background: "#333", color: "#fff" },
+      });
+    };
+    socket.on("gesture-action", handler);
+    return () => { socket.off("gesture-action", handler); };
+  }, [room]);
+
+  // Process video frames for hand tracking
+  useEffect(() => {
+    let animId: number;
+    const loop = async () => {
+      if (myVideo.current && myVideo.current.readyState === 4) {
+        await processFrame(myVideo.current);
+        drawTracking();
+      }
+      animId = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(animId);
+  }, [landmarks, boundingBox]);
+
+  // Handle gesture actions
+  useEffect(() => {
+    if (gesture && gesture !== lastGestureRef.current) {
+      handleGestureAction(gesture);
+      lastGestureRef.current = gesture;
+    }
+  }, [gesture]);
+
+  const drawTracking = () => {
+    const canvas = canvasRef.current;
+    const video = myVideo.current;
+    if (!canvas || !video || !landmarks || landmarks.length === 0) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = video.clientWidth;
+    canvas.height = video.clientHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw bounding box
+    if (boundingBox) {
+      ctx.strokeStyle = "#005ab4";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(
+        boundingBox.x * canvas.width, boundingBox.y * canvas.height,
+        boundingBox.width * canvas.width, boundingBox.height * canvas.height,
+      );
+      ctx.fillStyle = "#005ab4";
+      ctx.font = "bold 14px Inter, sans-serif";
+      ctx.fillText(gesture || "HAND", boundingBox.x * canvas.width, boundingBox.y * canvas.height - 5);
+    }
+
+    // Draw landmarks
+    ctx.fillStyle = "#fff";
+    landmarks.forEach((lm) => {
+      ctx.beginPath();
+      ctx.arc(lm.x * canvas.width, lm.y * canvas.height, 3, 0, 2 * Math.PI);
+      ctx.fill();
+    });
+
+    // Draw connections
+    const connections = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],[0,17],
+    ];
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    connections.forEach(([s, e]) => {
+      ctx.moveTo(landmarks[s].x * canvas.width, landmarks[s].y * canvas.height);
+      ctx.lineTo(landmarks[e].x * canvas.width, landmarks[e].y * canvas.height);
+    });
+    ctx.stroke();
+  };
+
+  const handleGestureAction = async (g: string) => {
+    const gestures: Record<string, { label: string; content: string }> = {
+      THUMBS_UP: { label: "Sending Great! 👍", content: "Great! 👍" },
+      DISLIKE: { label: "No... 👎", content: "No... 👎" },
+      PEACE: { label: "Sending ❤️", content: "❤️" },
+      OPEN_PALM: { label: "Hand Raised 🖐️", content: "Raised hand 🖐️" },
+      OK: { label: "Got it! 👌", content: "Got it! 👌" },
+      POINTING: { label: "Look there! 👆", content: "Look there! 👆" },
+      ROCK: { label: "Rock on! 🤘", content: "Rock on! 🤘" },
+      I_LOVE_YOU: { label: "Love you! 🤟", content: "Love you! 🤟" },
+    };
+
+    const action = gestures[g];
+    if (!action) return;
+
+    try {
+      await api.post("/messages", { conversationId: room, content: action.content, type: "text" });
+      socket.emit("gesture-action", { action: "message", content: action.content, room });
+      toast(action.label, { icon: "🤖" });
+    } catch (err) {
+      console.error("Gesture action failed:", err);
+    }
+  };
+
+  return (
+    <Rnd
+      default={{ x: window.innerWidth - 820, y: 20, width: 800, height: 600 }}
+      minWidth={400} minHeight={300} bounds="window" dragHandleClassName="drag-handle"
+      style={{
+        zIndex: 9999, display: "flex", flexDirection: "column",
+        background: "rgba(0,0,0,0.9)", borderRadius: "16px", overflow: "hidden",
+        boxShadow: "0 20px 50px rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.1)",
+      }}
+    >
+      {/* Drag Handle */}
+      <div className="drag-handle" style={{
+        height: 40, background: "#121212", display: "flex", alignItems: "center",
+        padding: "0 15px", cursor: "move", justifyContent: "space-between",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "white", fontSize: "0.9rem" }}>
+          <LuMove /> AI Video Call
+        </div>
+        <div style={{ color: "#666", fontSize: "0.8rem" }}>Drag header to move</div>
+      </div>
+
+      <VideoGrid style={{ padding: 20, flex: 1, gridTemplateColumns: "1fr 1fr" }}>
+        <VideoWrapper style={{ height: "100%" }}>
+          <Video ref={myVideo} autoPlay muted playsInline />
+          <canvas ref={canvasRef} style={{
+            position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
+            pointerEvents: "none", transform: "scaleX(-1)",
+          }} />
+          <Label>AI Tracker Active</Label>
+          {gesture && <GestureOverlay>{gesture}</GestureOverlay>}
+        </VideoWrapper>
+
+        <VideoWrapper style={{ height: "100%" }}>
+          <Video ref={userVideo} autoPlay playsInline />
+          <Label>Remote</Label>
+        </VideoWrapper>
+
+        {showGuide && (
+          <RobotGuide>
+            <h4>🤖 Robot Assistant Guide</h4>
+            <div className="guide-item"><span>👍</span> Thumbs Up: <b>"Great!"</b> | <span>👎</span> Down: <b>"No"</b></div>
+            <div className="guide-item"><span>✌️</span> Peace: <b>"❤️"</b> | <span>👌</span> OK: <b>"Got it!"</b></div>
+            <div className="guide-item"><span>👆</span> Point: <b>"Look!"</b> | <span>🤘</span> Rock: <b>"🤘"</b></div>
+            <div className="guide-item"><span>🤟</span> ILY: <b>"Love you!"</b> | <span>🖐️</span> Palm: <b>Raise Hand</b></div>
+            <p className="hint">The Robot watches your hand to help you chat!</p>
+          </RobotGuide>
+        )}
+      </VideoGrid>
+
+      <Controls>
+        <ControlButton color={showGuide ? "rgba(0,90,180,0.5)" : "#3d3d3d"} onClick={() => setShowGuide(!showGuide)} title="Guide">
+          <LuBot />
+        </ControlButton>
+        <ControlButton color="#3d3d3d" title="Toggle Mic"><LuMic /></ControlButton>
+        <ControlButton color="#3d3d3d" title="Toggle Video"><LuVideo /></ControlButton>
+        <ControlButton color="#ff4d4d" onClick={onClose} title="End Call"><LuPhoneOff /></ControlButton>
+      </Controls>
+    </Rnd>
+  );
+};
